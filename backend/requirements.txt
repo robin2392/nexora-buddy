@@ -1,0 +1,16 @@
+fastapi>=0.115
+uvicorn[standard]>=0.30
+sqlalchemy>=2.0
+pydantic>=2.7
+pydantic-settings>=2.3
+bcrypt>=4.1
+python-multipart>=0.0.9
+httpx>=0.27
+chromadb>=1.0
+pypdf>=4.0
+python-docx>=1.1
+pyyaml>=6.0
+pytest>=8.0
+# chromadb's bundled ONNX MiniLM calls Tokenizer.enable_truncation(), removed in tokenizers 1.0
+tokenizers>=0.21,<1.0
+fpdf2>=2.8

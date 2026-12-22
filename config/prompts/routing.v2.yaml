@@ -1,0 +1,91 @@
+# Which team a question belongs to, used ONLY to choose a more helpful "I can't answer that" message
+# (messages.v2.yaml: unanswerable_it / no_evidence_it / ..._hr). Whole-word, case-insensitive matches.
+# If a question matches both teams or neither, the generic message that names both is used.
+it:
+  - mouse
+  - mice
+  - keyboard
+  - laptop
+  - laptops
+  - monitor
+  - monitors
+  - screen
+  - headset
+  - headphones
+  - charger
+  - docking station
+  - dock
+  - printer
+  - computer
+  - pc
+  - desktop
+  - phone
+  - mobile
+  - device
+  - hardware
+  - software
+  - install
+  - installation
+  - app
+  - vpn
+  - wifi
+  - wi-fi
+  - password
+  - passwords
+  - mfa
+  - login
+  - log in
+  - locked out
+  - email
+  - slack
+  - zoom
+  - github
+  - jira
+  - access
+  - asset
+  - assets
+  - licence
+  - license
+  - antivirus
+  - virus
+  - malware
+  - phishing
+  - it helpdesk
+  - it team
+  - it support
+hr:
+  - leave
+  - leaves
+  - vacation
+  - holiday
+  - holidays
+  - salary
+  - salaries
+  - payroll
+  - payslip
+  - pay slip
+  - bonus
+  - appraisal
+  - promotion
+  - probation
+  - resign
+  - resignation
+  - notice period
+  - benefit
+  - benefits
+  - insurance
+  - maternity
+  - paternity
+  - sick
+  - harassment
+  - complaint
+  - contract
+  - offer letter
+  - joining
+  - reimbursement
+  - relocation
+  - training
+  - performance
+  - review
+  - hr
+  - human resources

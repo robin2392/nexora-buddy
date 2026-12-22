@@ -1,0 +1,32 @@
+# Canned replies used when the backend decides the answer itself (no model output is trusted for these).
+no_evidence: >-
+  I couldn't find anything about that in the company documents available to you. I can only answer questions
+  about Nexora's policies and onboarding using those documents. You can rephrase your question, or contact
+  Human Resources (hr@nexora.example) or the IT Helpdesk (it-helpdesk@nexora.example).
+unanswerable: >-
+  I found some related documents, but they don't contain enough information to answer that reliably, so I'd
+  rather not guess. Please try rephrasing, or contact Human Resources (hr@nexora.example) or the IT Helpdesk
+  (it-helpdesk@nexora.example).
+off_topic: >-
+  That doesn't look like a question about Nexora's policies or onboarding, so I can't help with it. Ask me about
+  leave, working from home, IT access, assets, benefits or your onboarding checklist.
+blocked: >-
+  I can't help with that request. I can answer questions about Nexora's policies and onboarding.
+greeting: >-
+  Hi! I'm Nexora Buddy, your onboarding assistant. I can answer questions about Nexora's policies and onboarding
+  using the company documents you have access to: leave, working from home, IT access, assets, benefits and
+  more. What would you like to know?
+how_are_you: >-
+  I'm doing well, thanks for asking! I'm here to help with questions about Nexora's policies and onboarding.
+  What would you like to know?
+thanks: >-
+  You're welcome! Ask me anything else about Nexora's policies or onboarding.
+goodbye: >-
+  Goodbye! Come back any time you have a question about Nexora's policies or onboarding.
+capabilities: >-
+  I'm Nexora Buddy, an onboarding assistant for Nexora Technologies. I answer questions about company policies
+  and onboarding using only the documents you're allowed to see, and I show which document and page each
+  answer came from. Try asking about annual leave, working from home, how to request software access, or what
+  to do on your first day. I can't take actions such as raising requests yet.
+unavailable: The assistant is not available right now. Please try again in a few minutes.
+timeout: The assistant took too long to respond. Please try again.

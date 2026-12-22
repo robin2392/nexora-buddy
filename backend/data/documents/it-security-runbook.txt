@@ -1,0 +1,36 @@
+Nexora Technologies - IT Security Operations Runbook (INTERNAL - IT only)
+=========================================================================
+
+1. Incident Severity and Response Times
+
+- P1 Critical (outage or confirmed data breach): respond within 15 minutes, update every 30 minutes.
+
+- P2 High (major service degraded): respond within 1 hour.
+
+- P3 Medium (single-user or minor issue): respond within 1 business day.
+
+- P4 Low (request or question): respond within 3 business days.
+
+A P1 incident must be declared by the on-call IT engineer in the incident channel and the IT Support Lead must be informed immediately.
+
+2. Break-Glass Administrator Account
+
+Break-glass administrator credentials are stored in the IT vault. Use requires dual authorisation from two IT staff members and a recorded reason. The credentials must be rotated within 24 hours of any use.
+
+3. MFA Reset Verification
+
+Before resetting MFA for a user, the helpdesk engineer must verify identity through a video call with the user and confirmation from the user's reporting manager. Log the ticket number and the verifier in the service desk.
+
+4. Privileged Access Reviews
+
+Administrator and privileged access is reviewed every quarter. Accounts with no sign-in for 60 days are disabled. Departing employees have all accounts disabled within 1 hour of their exit time.
+
+5. Patching and Backups
+
+Servers are patched in the maintenance window every Saturday from 22:00 to 02:00 IST. Critical security patches may be applied out of band with approval of the IT Support Lead.
+
+Backups run nightly. A restore test is performed monthly and its result is recorded in the service desk.
+
+6. Asset Wiping
+
+Returned laptops are wiped using the standard secure-erase procedure and re-imaged before being reissued. Record the asset tag and wipe confirmation in the asset register.

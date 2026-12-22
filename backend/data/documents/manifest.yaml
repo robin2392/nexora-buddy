@@ -1,0 +1,52 @@
+# Declares the access rules for every document. Ingestion indexes only the files listed here.
+# allowed_roles: EMPLOYEE | HR | IT.  Bump `version` whenever a document's content changes.
+documents:
+  - file: company-handbook.pdf
+    name: Company Handbook
+    department: Administration
+    allowed_roles: [EMPLOYEE, HR, IT]
+    version: "2.1"
+
+  - file: leave-policy.pdf
+    name: Leave Policy
+    department: Human Resources
+    allowed_roles: [EMPLOYEE, HR, IT]
+    version: "3.0"
+
+  - file: work-from-home-policy.txt
+    name: Work From Home Policy
+    department: Human Resources
+    allowed_roles: [EMPLOYEE, HR, IT]
+    version: "1.4"
+
+  - file: it-policy.docx
+    name: IT Policy
+    department: Information Technology
+    allowed_roles: [EMPLOYEE, HR, IT]
+    version: "2.2"
+
+  - file: asset-policy.docx
+    name: Asset Policy
+    department: Information Technology
+    allowed_roles: [EMPLOYEE, HR, IT]
+    version: "1.6"
+
+  - file: employee-onboarding-guide.pdf
+    name: Employee Onboarding Guide
+    department: Human Resources
+    allowed_roles: [EMPLOYEE, HR, IT]
+    version: "1.2"
+
+  # HR-only: compensation bands, disciplinary procedure, employee data handling.
+  - file: hr-policy.docx
+    name: HR Policy
+    department: Human Resources
+    allowed_roles: [HR]
+    version: "4.0"
+
+  # IT-only: incident response, break-glass and MFA-reset procedures.
+  - file: it-security-runbook.txt
+    name: IT Security Operations Runbook
+    department: Information Technology
+    allowed_roles: [IT]
+    version: "1.1"
