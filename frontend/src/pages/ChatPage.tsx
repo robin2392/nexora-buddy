@@ -97,7 +97,10 @@ export default function ChatPage() {
             )}
 
             {chat.messages.map((m) => (
-              <MessageBubble key={m.id} message={m} />
+              <MessageBubble
+                key={m.id} message={m}
+                onConfirm={() => void chat.confirmAction(m.id)} onCancel={() => void chat.cancelAction(m.id)}
+              />
             ))}
 
             {chat.sending && <TypingIndicator />}

@@ -3,6 +3,9 @@ import logging
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.orm import Session
 
+from dataclasses import asdict
+
+from app.agents.actions.schemas import ActionActor
 from app.auth.deps import get_current_user
 from app.config import get_settings
 from app.database.session import get_db
@@ -38,7 +41,7 @@ def chat(body: ChatRequest, user: User = Depends(get_current_user), db: Session 
         history = conversations.recent_history(db, conv, get_settings().chat_history_messages)
 
     try:
-        reply = service.answer(principal, body.message, history)
+        reply = service.answer(principal, body.message, history, ActionActor.from_user(user))
     except (ChatInputError, RetrievalInputError) as exc:
         raise HTTPException(422, str(exc)) from exc
     except AccessDeniedError as exc:
@@ -60,7 +63,8 @@ def chat(body: ChatRequest, user: User = Depends(get_current_user), db: Session 
     assistant = conversations.add_exchange(db, conv, " ".join(body.message.split()), reply)
     return ChatResponse(
         conversation_id=conv.id, message=MessageOut.model_validate(assistant), outcome=reply.outcome.value,
-        prompt_version=reply.prompt_version, request_id=get_request_id(), latency_ms=reply.total_ms)
+        prompt_version=reply.prompt_version, request_id=get_request_id(), latency_ms=reply.total_ms,
+        action=asdict(reply.action) if reply.action else None)
 
 
 @router.get("/status", response_model=ChatStatus)

@@ -14,3 +14,5 @@ pytest>=8.0
 # chromadb's bundled ONNX MiniLM calls Tokenizer.enable_truncation(), removed in tokenizers 1.0
 tokenizers>=0.21,<1.0
 fpdf2>=2.8
+langchain-core>=1.9
+langchain-openai>=1.8

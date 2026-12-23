@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import auth, chat, dashboards, retrieval
+from app.api import actions, auth, chat, dashboards, retrieval
 from app.config import get_settings
 from app.database.seed import seed
 from app.database.session import SessionLocal, init_db
@@ -40,6 +40,7 @@ def create_app() -> FastAPI:
     app.include_router(dashboards.router)
     app.include_router(retrieval.router)
     app.include_router(chat.router)
+    app.include_router(actions.router)
     install_request_id_middleware(app)
 
     @app.get("/api/health", tags=["meta"])

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../services/api'
 import { chatApi } from '../services/chat'
-import type { ChatResponse } from '../types'
+import type { ActionPreview, ChatResponse } from '../types'
 import ChatPage from './ChatPage'
 
 vi.mock('../services/chat', () => ({
@@ -13,6 +13,8 @@ vi.mock('../services/chat', () => ({
     getConversation: vi.fn(),
     deleteConversation: vi.fn(),
     status: vi.fn(),
+    confirmAction: vi.fn(),
+    cancelAction: vi.fn(),
   },
 }))
 const sessionExpired = vi.fn()
@@ -221,5 +223,145 @@ describe('ChatPage', () => {
     expect(button).toHaveTextContent('')
     await userEvent.setup().click(button)
     expect(api.deleteConversation).toHaveBeenCalledWith('d'.repeat(32))
+  })
+
+  describe('request cards', () => {
+    const CID = 'c'.repeat(32)
+    const card: ActionPreview = {
+      kind: 'wfh_request', title: 'Work from home request', intro: 'Here are your request details. Please confirm before submission:',
+      fields: [
+        { label: 'Request', value: 'Work from home' }, { label: 'Date', value: 'Monday, 28 December 2026' },
+        { label: 'Reason', value: 'home appointment' }, { label: 'Goes to', value: 'HR (for review)' },
+      ],
+      notes: ['HR receives the request for review. Approval is not automatic.'], token: 'signed.token', expires_at: '2026-12-23T10:10:00+00:00',
+    }
+    const previewReply = (over: Partial<ChatResponse> = {}) =>
+      reply('full readable text that is kept for history', {
+        outcome: 'action_preview', action: card,
+        message: { id: 5, role: 'assistant', content: 'full readable text that is kept for history', citations: [], created_at: '2026-01-01T00:00:00Z' },
+        ...over,
+      })
+    const submitted = {
+      request: { id: 12, type: 'WFH', status: 'PENDING_APPROVAL', summary: 'Work from home: Mon 28 Dec 2026', assigned_role: 'HR' },
+      message: { id: 6, role: 'assistant' as const, content: 'Your work from home request has been submitted (reference #12) and sent to HR for review. It is not approved yet.', citations: [], created_at: '2026-01-01T00:00:00Z' },
+      already_submitted: false,
+    }
+
+    async function showCard() {
+      api.sendMessage.mockResolvedValue(previewReply())
+      render(<ChatPage />)
+      const user = await ask('I want to work from home next Monday because I have a home appointment.')
+      await screen.findByRole('region', { name: 'Work from home request' })
+      return user
+    }
+
+    it('shows the preview as a card with Confirm and Cancel, and submits nothing by itself', async () => {
+      await showCard()
+      const region = within(screen.getByRole('region', { name: 'Work from home request' }))
+      expect(region.getByText('Monday, 28 December 2026')).toBeInTheDocument()
+      expect(region.getByText('home appointment')).toBeInTheDocument()
+      expect(region.getByText(/Approval is not automatic/)).toBeInTheDocument()
+      expect(region.getByRole('button', { name: 'Confirm' })).toBeEnabled()
+      expect(region.getByRole('button', { name: 'Cancel' })).toBeEnabled()
+      expect(screen.getByText(/Please confirm before submission/)).toBeInTheDocument()
+      expect(screen.queryByText(/full readable text/)).not.toBeInTheDocument() // the card replaces the long text
+      expect(api.confirmAction).not.toHaveBeenCalled()
+    })
+
+    it('typing "yes" in the chat does not confirm: only the button calls the confirm endpoint', async () => {
+      const user = await showCard()
+      api.sendMessage.mockResolvedValue(reply('I haven\'t submitted anything. Please use the Confirm button.', { outcome: 'action_preview' }))
+      await user.type(screen.getByLabelText('Your question'), 'yes')
+      await user.click(screen.getByRole('button', { name: 'Send' }))
+      await screen.findByText(/Please use the Confirm button/)
+      expect(api.confirmAction).not.toHaveBeenCalled()
+    })
+
+    it('Confirm sends only the token and the conversation id, then shows the reference number', async () => {
+      const user = await showCard()
+      api.confirmAction.mockResolvedValue(submitted)
+      await user.click(screen.getByRole('button', { name: 'Confirm' }))
+      expect(await screen.findByText(/Reference #12/)).toBeInTheDocument()
+      expect(api.confirmAction).toHaveBeenCalledTimes(1)
+      expect(api.confirmAction).toHaveBeenCalledWith('signed.token', CID)
+      expect(screen.getByText(/has been submitted \(reference #12\)/)).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Confirm' })).not.toBeInTheDocument() // cannot be pressed again
+    })
+
+    it('disables the buttons while submitting, so a double click sends one request', async () => {
+      const user = await showCard()
+      let resolve!: (v: typeof submitted) => void
+      api.confirmAction.mockReturnValue(new Promise((r) => (resolve = r)))
+      await user.click(screen.getByRole('button', { name: 'Confirm' }))
+      expect(screen.getByRole('button', { name: 'Submitting…' })).toBeDisabled()
+      expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
+      await user.click(screen.getByRole('button', { name: 'Submitting…' }))
+      resolve(submitted)
+      await screen.findByText(/Reference #12/)
+      expect(api.confirmAction).toHaveBeenCalledTimes(1)
+    })
+
+    it('Cancel discards the card without submitting', async () => {
+      const user = await showCard()
+      api.cancelAction.mockResolvedValue({ message: { id: 7, role: 'assistant', content: "No problem, I haven't submitted anything.", citations: [], created_at: '2026-01-01T00:00:00Z' } })
+      await user.click(screen.getByRole('button', { name: 'Cancel' }))
+      expect(await screen.findByText(/Cancelled. Nothing was submitted/)).toBeInTheDocument()
+      expect(api.cancelAction).toHaveBeenCalledWith('signed.token', CID)
+      expect(api.confirmAction).not.toHaveBeenCalled()
+      expect(screen.queryByRole('button', { name: 'Confirm' })).not.toBeInTheDocument()
+    })
+
+    it('closes the card with the reason when the preview has expired', async () => {
+      const user = await showCard()
+      api.confirmAction.mockRejectedValue(new ApiError(400, 'This preview has expired. Please ask me again.'))
+      await user.click(screen.getByRole('button', { name: 'Confirm' }))
+      expect(await screen.findByRole('alert')).toHaveTextContent('This preview has expired')
+      expect(screen.queryByRole('button', { name: 'Confirm' })).not.toBeInTheDocument()
+    })
+
+    it('lets the user try again after a lost connection', async () => {
+      const user = await showCard()
+      api.confirmAction.mockRejectedValueOnce(new ApiError(0, 'Cannot reach the server. Check your connection and try again.'))
+      await user.click(screen.getByRole('button', { name: 'Confirm' }))
+      expect(await screen.findByRole('alert')).toHaveTextContent('Cannot reach the server')
+      api.confirmAction.mockResolvedValueOnce(submitted)
+      await user.click(screen.getByRole('button', { name: 'Confirm' }))
+      expect(await screen.findByText(/Reference #12/)).toBeInTheDocument()
+    })
+
+    it('signs out of the UI when the session expired during Confirm', async () => {
+      const user = await showCard()
+      api.confirmAction.mockRejectedValue(new ApiError(401, 'Not authenticated. Please sign in.'))
+      await user.click(screen.getByRole('button', { name: 'Confirm' }))
+      await waitFor(() => expect(sessionExpired).toHaveBeenCalled())
+    })
+
+    it('shows question replies as ordinary messages with no card', async () => {
+      api.sendMessage.mockResolvedValue(reply('Sure. What is the reason for your request?', { outcome: 'action_needs_info', message: { id: 8, role: 'assistant', content: 'Sure. What is the reason for your request?', citations: [], created_at: '2026-01-01T00:00:00Z' } }))
+      render(<ChatPage />)
+      await ask('I want to work from home next Monday.')
+      expect(await screen.findByText('Sure. What is the reason for your request?')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Confirm' })).not.toBeInTheDocument()
+    })
+
+    it('renders card values as plain text, never HTML', async () => {
+      api.sendMessage.mockResolvedValue(previewReply({ action: { ...card, fields: [{ label: 'Reason', value: '<img src=x onerror=alert(1)>' }] } }))
+      const { container } = render(<ChatPage />)
+      await ask('x')
+      await screen.findByText(/<img src=x/)
+      expect(container.querySelector('img')).toBeNull()
+    })
+
+    it('a reloaded conversation shows the saved text without buttons', async () => {
+      api.listConversations.mockResolvedValue([{ id: 'd'.repeat(32), title: 'Wfh', updated_at: '2026-01-01T00:00:00Z' }])
+      api.getConversation.mockResolvedValue({ id: 'd'.repeat(32), title: 'Wfh', messages: [
+        { id: 1, role: 'user', content: 'wfh', citations: [], created_at: '2026-01-01T00:00:00Z' },
+        { id: 2, role: 'assistant', content: 'Here are your request details.\nDate: Monday', citations: [], created_at: '2026-01-01T00:00:00Z' },
+      ] })
+      render(<ChatPage />)
+      await userEvent.setup().click(await screen.findByRole('button', { name: 'Wfh' }))
+      expect(await screen.findByText(/Here are your request details/)).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Confirm' })).not.toBeInTheDocument()
+    })
   })
 })

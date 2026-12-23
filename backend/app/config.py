@@ -44,6 +44,13 @@ class Settings(BaseSettings):
     chat_context_char_budget: int = 4500  # total characters of retrieved text (slot context is only 4096 tokens)
     chat_prompt_char_budget: int = 10000  # whole prompt; oldest history is dropped first when over (~3 chars/token)
 
+    # Actions (work from home / asset / software requests raised from the chat)
+    actions_enabled: bool = True
+    action_prompt_version: str = "v1"
+    action_secret: str = ""               # signs confirmation tokens; empty = random per process (previews die on restart)
+    action_token_ttl_minutes: int = 10
+    action_max_pending_per_user: int = 10  # requests waiting for review, per user
+
     # RAG
     chroma_dir: str = str(BACKEND_ROOT / "data" / "chroma")
     chroma_collection: str = "nexora_docs"

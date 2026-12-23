@@ -23,7 +23,7 @@ def recent_history(db: Session, conv: Conversation, limit: int) -> list[HistoryM
     """The last `limit` messages, oldest first. Nothing older than that is ever sent to the model."""
     rows = list(db.scalars(select(ChatMessage).where(ChatMessage.conversation_id == conv.id)
                            .order_by(ChatMessage.id.desc()).limit(limit)))
-    return [HistoryMessage(role=r.role, content=r.content) for r in reversed(rows)]
+    return [HistoryMessage(role=r.role, content=r.content, outcome=r.outcome) for r in reversed(rows)]
 
 
 def create(db: Session, user: User, first_message: str) -> Conversation:
@@ -46,6 +46,18 @@ def add_exchange(db: Session, conv: Conversation, user_text: str, reply: ChatRep
     db.commit()
     db.refresh(assistant)
     return assistant
+
+
+def add_assistant_message(db: Session, conv: Conversation, text: str, outcome: str) -> ChatMessage:
+    """Appends one assistant message (the result of pressing Confirm or Cancel on a request card)."""
+    now = datetime.now(timezone.utc)
+    msg = ChatMessage(conversation_id=conv.id, role="assistant", content=text, citations=[], outcome=outcome,
+                      created_at=now)
+    db.add(msg)
+    conv.updated_at = now
+    db.commit()
+    db.refresh(msg)
+    return msg
 
 
 def delete(db: Session, conv: Conversation) -> None:

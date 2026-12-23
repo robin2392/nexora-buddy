@@ -34,11 +34,35 @@ export interface ChatMessage {
   created_at: string
 }
 
+/** A request preview from the assistant. `token` is the only thing sent back when the user presses Confirm. */
+export interface ActionPreview {
+  kind: string
+  title: string
+  intro: string
+  fields: { label: string; value: string }[]
+  notes: string[]
+  token: string
+  expires_at: string
+}
+
+/** ready -> submitting -> submitted | cancelled | failed. A network error returns the card to ready with a message. */
+export type ActionState = 'ready' | 'submitting' | 'submitted' | 'cancelled' | 'failed'
+
 /** A message as shown in the UI: server messages plus optimistic/failed local ones. */
 export interface UiMessage extends Omit<ChatMessage, 'id'> {
   id: number | string
   outcome?: string
   failed?: boolean
+  action?: ActionPreview
+  actionState?: ActionState
+  actionError?: string
+  actionRequestId?: number
+}
+
+export interface ConfirmResponse {
+  request: { id: number; type: string; status: string; summary: string; assigned_role: string }
+  message: ChatMessage | null
+  already_submitted: boolean
 }
 
 export interface ChatResponse {
@@ -48,6 +72,7 @@ export interface ChatResponse {
   prompt_version: string
   request_id: string
   latency_ms: number
+  action?: ActionPreview | null
 }
 
 export interface ConversationSummary {

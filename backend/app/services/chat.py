@@ -10,6 +10,7 @@ import time
 from dataclasses import dataclass, field
 from enum import StrEnum
 
+from app.agents.actions.schemas import ActionActor, ActionPreview
 from app.llm.client import LLMClient
 from app.llm.prompts import PromptBundle
 from app.observability.request_context import get_request_id
@@ -50,12 +51,17 @@ class Outcome(StrEnum):
     OFF_TOPIC = "off_topic"
     BLOCKED = "blocked"              # output validation caught a prompt leak
     SMALL_TALK = "small_talk"        # greeting / thanks / goodbye / "what can you do": canned, no retrieval, no model
+    ACTION_NEEDS_INFO = "action_needs_info"  # asked for a missing detail (or explained what to fix) for a request
+    ACTION_PREVIEW = "action_preview"        # a request preview waiting for the user's explicit Confirm
+    ACTION_SUBMITTED = "action_submitted"    # written by the confirm endpoint, not by answer()
+    ACTION_CANCELLED = "action_cancelled"
 
 
 @dataclass(frozen=True)
 class HistoryMessage:
     role: str      # "user" | "assistant"
     content: str
+    outcome: str | None = None   # the Outcome of an assistant message; lets the action flow know a question is open
 
 
 @dataclass(frozen=True)
@@ -78,6 +84,7 @@ class ChatReply:
     prompt_version: str = ""
     retrieved: int = 0
     total_ms: int = 0
+    action: ActionPreview | None = None   # set only for a request preview; the frontend renders it as a card
 
 
 def sanitize_message(text: str, max_chars: int) -> str:
@@ -115,7 +122,7 @@ def _norm(text: str) -> str:
 class ChatService:
     def __init__(self, retriever: Retriever, llm: LLMClient, prompts: PromptBundle, *, max_message_chars: int = 1000,
                  context_chunks: int = 4, context_char_budget: int = 4500, prompt_char_budget: int = 10000,
-                 history_message_chars: int = 600, max_retrieval_query_chars: int = 1000) -> None:
+                 history_message_chars: int = 600, max_retrieval_query_chars: int = 1000, actions=None) -> None:
         self.retriever = retriever
         self.llm = llm
         self.prompts = prompts
@@ -125,9 +132,11 @@ class ChatService:
         self.prompt_char_budget = prompt_char_budget
         self.history_message_chars = history_message_chars
         self.max_retrieval_query_chars = max_retrieval_query_chars
+        self.actions = actions   # optional ActionService; None = the chat answers questions only
 
     # ------------------------------------------------------------------ public
-    def answer(self, principal: Principal, message: str, history: list[HistoryMessage] | None = None) -> ChatReply:
+    def answer(self, principal: Principal, message: str, history: list[HistoryMessage] | None = None,
+               actor: ActionActor | None = None) -> ChatReply:
         started = time.perf_counter()
         history = history or []
         message = sanitize_message(message, self.max_message_chars)
@@ -138,6 +147,15 @@ class ChatService:
         if small_talk is not None:
             return self._finish(principal, started, 0, 0, None, [], Outcome.SMALL_TALK,
                                 self.prompts.messages[small_talk])
+
+        # 0b. A request to DO something ("I want to work from home next Monday") goes to the action layer, which only
+        #     prepares a preview. Everything else, including policy questions, continues down the normal RAG path.
+        if self.actions is not None and actor is not None:
+            action = self.actions.handle(actor, message, history)
+            if action is not None:
+                reply = self._finish(principal, started, 0, 0, None, [], Outcome(action.outcome), action.text)
+                reply.action = action.preview
+                return reply
 
         # 1. Retrieval: the existing access-controlled service. The model never searches anything itself.
         t0 = time.perf_counter()

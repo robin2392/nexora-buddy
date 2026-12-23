@@ -39,6 +39,23 @@ class MessageOut(BaseModel):
         return self
 
 
+class ActionFieldOut(BaseModel):
+    label: str
+    value: str
+
+
+class ActionPreviewOut(BaseModel):
+    """A request waiting for the user's Confirm. `token` is the only thing the browser sends back."""
+
+    kind: str
+    title: str
+    intro: str
+    fields: list[ActionFieldOut]
+    notes: list[str]
+    token: str
+    expires_at: str
+
+
 class ChatResponse(BaseModel):
     conversation_id: str
     message: MessageOut
@@ -46,6 +63,7 @@ class ChatResponse(BaseModel):
     prompt_version: str
     request_id: str
     latency_ms: int
+    action: ActionPreviewOut | None = None
 
 
 class ConversationSummary(BaseModel):

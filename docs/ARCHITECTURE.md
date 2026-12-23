@@ -218,6 +218,9 @@ retrieval, so facts always come from documents, never from what the assistant sa
 | `unanswerable` | Documents found but they don't answer it, or the model's answer failed citation checks | "…not enough information… I'd rather not guess", routed to IT or HR when clear | Yes | Yes |
 | `off_topic` | Model says the question isn't about Nexora | Polite redirect to supported topics | Yes | Yes |
 | `blocked` | The output leaked the system prompt or canary | Safe refusal | Yes | Yes |
+| `action_needs_info` | The message asks for a work from home, asset or software access request and something is missing or not allowed | One fixed question, or the reason a rule blocks it | Yes (extraction only) | Yes |
+| `action_preview` | Everything needed is present and valid | A request card with Confirm and Cancel (nothing is submitted) | Yes (extraction only) | Yes |
+| `action_submitted` / `action_cancelled` | The user pressed Confirm / Cancel on the card | "Submitted (reference #12)…" / "No problem, I haven't submitted anything." | No | Yes |
 
 Failures (nothing is saved, the UI shows an error with a **Retry** button that resends the same text):
 
@@ -240,6 +243,44 @@ software, access…) and HR (leave, salary, payroll, probation, benefits…). Ex
 that team's contact (IT Helpdesk `it-helpdesk@nexora.example`, ext 2200, or HR `hr@nexora.example`, ext 2100). If both
 or neither match, the generic reply names both. Routing only changes the wording of a fallback. It never affects
 search, the prompt or any permission.
+
+---
+
+### Requests from the chat (work from home, asset, software access)
+
+A message such as "I want to work from home next Monday" is handled by the **action layer**
+(`backend/app/agents/actions/`), inside the same `ChatService.answer()` that handles questions. Details and the reasoning
+behind each decision are in [LANGCHAIN_ACTIONS_PLAN.md](LANGCHAIN_ACTIONS_PLAN.md).
+
+```
+message -> small talk? (canned) -> action gate (pattern check, no model) -> extraction (LangChain, local Gemma)
+        -> deterministic validation (tools) -> question OR preview card -> user presses Confirm
+        -> POST /api/actions/confirm (session user, signed token, validated again) -> row in `requests`
+        (anything that is not an action continues down the normal RAG path, unchanged)
+```
+
+- **Gate.** The action path runs only for a first-person request that names something actionable ("I need a mouse",
+  "please give me access to Jira"), or when the previous assistant message was one of our questions. Policy questions
+  ("What is the work from home policy?", "Can I work from home on Fridays?") never reach it. If the extractor decides a
+  gated message is not a request after all, the message falls through to RAG.
+- **Extraction, not tool calling.** LangChain's `ChatOpenAI` (pointed at the same local llama.cpp server, thinking off)
+  returns `{action, date, asset_type, software_name, reason}`; every field may be null. Measured on the real model this
+  never invented a value, whereas native tool calling filled in a missing date. The schema has no user, role or status
+  field. Three LangChain tools (`prepare_wfh_request`, `prepare_asset_request`, `prepare_software_access_request`)
+  validate the fields and build the preview; they take no user id and write nothing.
+- **The backend does not trust the model's date.** It must be a real ISO date, and it is dropped unless the employee's
+  own words could name a day and agree with it ("next Monday" must be a Monday). Work from home is also refused for a
+  past date, a weekend, more than 60 days ahead, the monthly all-hands Tuesday (first Tuesday) and the first 30 days
+  after the signed-in user's joining date. If the joining date is unknown the request is refused, not waved through.
+- **Fixed wording.** Questions, preview text and results come from `config/prompts/actions.v1.yaml`, never from the model.
+- **Confirmation.** The preview carries a token: the validated fields, the user id, a random id and a 10-minute expiry,
+  signed with HMAC-SHA256 (`ACTION_SECRET`). The browser sends back only the token and the conversation id. The confirm
+  endpoint rejects a bad, expired or another user's token, validates the fields again, refuses a second request from the
+  same token (and from a double click), applies a cap of pending requests per user, and then creates the `Request` for
+  the **session user**. Cancel discards the preview. Typing "yes" never submits.
+- **Where the request goes.** Work from home goes to HR as intake, asset and software requests go to IT. Status starts as
+  `PENDING_APPROVAL`; approving is a separate feature and not built.
+- **No new table or column.** Requests use the existing `requests` table (`WFH` is a new type value).
 
 ---
 
@@ -326,22 +367,24 @@ Every chat response reports the `prompt_version` that produced it.
 backend/app/
   main.py                    app assembly, start-up (create tables, seed demo data, model warm-up)
   config.py                  all settings
-  api/        auth.py  chat.py  dashboards.py  retrieval.py        HTTP endpoints
+  api/        auth.py  chat.py  actions.py  dashboards.py  retrieval.py   HTTP endpoints
   auth/       deps.py (who is asking)  service.py  security.py     sessions and password hashing
   models/     tables.py  enums.py                                  SQLAlchemy tables, roles
   schemas/    chat.py  auth.py  dashboard.py  retrieval.py         request/response shapes
   services/   chat.py (orchestrator)  smalltalk.py  routing.py
-              answer_text.py  conversations.py  dashboard.py
+              answer_text.py  conversations.py  dashboard.py  requests.py (creates requests)
   llm/        client.py (the only code that talks to the model)  prompts.py  warmup.py
   rag/        access.py (the one place that decides who sees what)
               ingestion/ (extractors, manifest, pipeline)  chunking/fixed.py
               embeddings/service.py  vectorstore/chroma_repository.py
               retrieval/ (base, vector)  factory.py (wiring)
   observability/  request_context.py  logging_config.py
-  agents/ guardrails/        empty placeholders for later phases
-config/prompts/              system.v1/v2.md  messages.v1/v2.yaml  routing.v2.yaml
+  agents/actions/            schemas.py  tools.py (LangChain prepare_* tools + the rules)  extractor.py (LangChain)
+                             token.py (signed confirm token)  service.py (gate, flow, confirm/cancel)
+  guardrails/                empty placeholder
+config/prompts/              system.v1/v2.md  messages.v1/v2.yaml  routing.v2.yaml  actions.v1.md/.yaml
 scripts/                     start_llm.ps1  ingest_documents.py  seed_database.py  check_embeddings.py
-                             generate_sample_documents.py  eval_context_recall.py
+                             generate_sample_documents.py  eval_context_recall.py  eval_actions.py
 frontend/src/                pages (Login, Chat)  components  hooks (useAuth, useChat)  services  types
 backend/tests/               unit, API and security tests;  tests/live/  runs against the real model
 ```
@@ -365,8 +408,9 @@ The one expected-failure test (`xfail`) is a known retrieval gap from Phase 2 fo
 
 **Deliberately out of scope so far**
 
-- Agent actions: software or asset access requests, onboarding checklist updates, approvals by HR or IT. The assistant
-  says it cannot take actions yet.
+- Approvals: HR and IT cannot yet see or decide the requests that employees raise from the chat (they appear on the
+  employee's own home page as "Your requests"). Onboarding checklist updates from the chat are not built either.
+- Other actions (leave, meetings) and requests on behalf of someone else.
 - Hybrid (keyword plus semantic) search and reranking.
 - Evaluation tooling such as RAGAS and Phoenix.
 - Sign-up or user management. The five demo accounts are seeded.
@@ -390,3 +434,15 @@ The one expected-failure test (`xfail`) is a known retrieval gap from Phase 2 fo
 5. **The assistant cannot name people.** No document names an HR manager, so "who is our HR manager?" is correctly
    declined. The database knows its users, but the model is deliberately never given database access.
 6. **Single-user local setup.** SQLite and an on-disk Chroma folder suit this demo, not a multi-server deployment.
+7. **Requests from the chat cost one extra model call.** A message that passes the gate is read by the model first
+   (about 5 to 7 s on this CPU) before the card or question appears. Knowledge questions pay nothing extra.
+8. **Previews are not stored.** The signed token lives in the browser. If `ACTION_SECRET` is not set, the key is random
+   per start and open previews stop working after a backend restart (the user is told to ask again). A cancelled preview
+   is remembered in memory only, so with a fixed `ACTION_SECRET` a restart forgets it until the token expires (10 min).
+   After a page reload the card is gone and only the saved text remains.
+9. **Only some policy rules are checked.** Work from home checks the date, the all-hands day and the first 30 days. The
+   two-days-a-week limit, manager approval and a second request for the same day are not checked; the card tells the
+   employee that approval is not automatic. Asset price and licence-cost limits appear as notes only.
+10. **The extractor is a small model.** On the live evaluation set (`scripts/eval_actions.py`, 20 cases, two runs each) it
+    was fully correct and never invented a field value, but a misreading is possible. That is why every request ends in
+    a card the user must confirm, and why dates are checked by the backend.

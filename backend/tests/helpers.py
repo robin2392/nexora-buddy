@@ -83,3 +83,20 @@ def clear_chroma_cache() -> None:
 def make_txt(path: Path, text: str, encoding: str = "utf-8") -> Path:
     path.write_bytes(text.encode(encoding))
     return path
+
+
+class FakeExtractor:
+    """Scripted stand-in for the LangChain extractor. MOCKED: no model runs. Records every thread it receives.
+
+    `script` is a list of ActionExtraction values returned in order (the last one repeats)."""
+
+    def __init__(self, *script):
+        self.script = list(script)
+        self.threads: list[list[tuple[str, str]]] = []
+
+    def extract(self, thread, today):
+        self.threads.append(thread)
+        item = self.script[min(len(self.threads), len(self.script)) - 1]
+        if isinstance(item, Exception):
+            raise item
+        return item

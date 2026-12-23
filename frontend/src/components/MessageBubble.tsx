@@ -1,7 +1,14 @@
 import type { UiMessage } from '../types'
+import ActionCard from './ActionCard'
 import CitationList from './CitationList'
 
-export default function MessageBubble({ message }: { message: UiMessage }) {
+interface Props {
+  message: UiMessage
+  onConfirm?: () => void
+  onCancel?: () => void
+}
+
+export default function MessageBubble({ message, onConfirm, onCancel }: Props) {
   const isUser = message.role === 'user'
   return (
     <div className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
@@ -16,7 +23,14 @@ export default function MessageBubble({ message }: { message: UiMessage }) {
         data-testid={isUser ? 'user-message' : 'assistant-message'}
       >
         {/* React escapes text; whitespace-pre-wrap keeps the model's line breaks. No HTML is ever injected. */}
-        <p className="whitespace-pre-wrap break-words">{message.content}</p>
+        {/* A request preview shows its intro and the card; the full readable text is kept for the saved history. */}
+        <p className="whitespace-pre-wrap break-words">{message.action ? message.action.intro : message.content}</p>
+        {message.action && (
+          <ActionCard
+            action={message.action} state={message.actionState ?? 'ready'} error={message.actionError}
+            requestId={message.actionRequestId} onConfirm={() => onConfirm?.()} onCancel={() => onCancel?.()}
+          />
+        )}
         {message.failed && <p className="mt-1 text-xs">Not sent.</p>}
         {!isUser && <CitationList citations={message.citations} />}
       </div>

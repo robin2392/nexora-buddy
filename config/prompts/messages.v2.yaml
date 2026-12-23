@@ -27,7 +27,8 @@ capabilities: >-
   I'm Nexora Buddy, an onboarding assistant for Nexora Technologies. I answer questions about company policies
   and onboarding using only the documents you're allowed to see, and I show which document and page each
   answer came from. Try asking about annual leave, working from home, how to request software access, or what
-  to do on your first day. I can't take actions such as raising requests yet.
+  to do on your first day. I can also raise a work from home, asset or software access request for you: I'll show you the
+  details to confirm before anything is submitted.
 unavailable: The assistant is not available right now. Please try again in a few minutes.
 timeout: The assistant took too long to respond. Please try again.
 # Used instead of no_evidence / unanswerable when routing.v2.yaml says the question clearly belongs to one team.

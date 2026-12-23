@@ -40,6 +40,42 @@ describe('EmployeeHomePage', () => {
     expect(screen.getByRole('link', { name: 'Chat with Nexora Buddy' })).toHaveAttribute('href', '/chat')
   })
 
+  const dash = (over: object = {}) => ({
+    welcome: 'Welcome!', progress: { done: 0, total: 0, percent: 0 }, checklist: [], upcoming_meetings: [],
+    pending_requests: [], resolved_requests: [], ...over,
+  })
+
+  it('lists "Your requests" from the dashboard data, newest first, with a readable status', async () => {
+    get.mockResolvedValue(dash({
+      pending_requests: [{ id: 12, type: 'WFH', status: 'PENDING_APPROVAL', summary: 'Work from home: Mon 28 Dec 2026', created_at: '2026-12-23T09:00:00Z' }],
+      resolved_requests: [{ id: 3, type: 'ACCESS', status: 'APPROVED', summary: 'Software access: GitHub', created_at: '2026-12-20T09:00:00Z' }],
+    }))
+    show(<EmployeeHomePage />)
+    const region = within(await screen.findByRole('region', { name: 'Your requests' }))
+    const items = region.getAllByRole('listitem')
+    expect(items).toHaveLength(2)
+    expect(items[0]).toHaveTextContent('Work from home: Mon 28 Dec 2026')
+    expect(items[0]).toHaveTextContent('Reference #12')
+    expect(items[0]).toHaveTextContent('Pending review')
+    expect(items[1]).toHaveTextContent('Software access: GitHub')
+    expect(items[1]).toHaveTextContent('Approved')
+    expect(get).toHaveBeenCalledTimes(1) // the existing dashboard endpoint only: no new API
+  })
+
+  it('says so when there are no requests, and shows at most five', async () => {
+    get.mockResolvedValue(dash())
+    const first = show(<EmployeeHomePage />)
+    expect(await screen.findByText(/No requests yet/)).toBeInTheDocument()
+    first.unmount()
+    const many = Array.from({ length: 7 }, (_, i) => ({ id: i + 1, type: 'ASSET', status: 'PENDING_APPROVAL', summary: `Asset: Item ${i + 1}`, created_at: `2026-12-1${i}T09:00:00Z` }))
+    get.mockResolvedValue(dash({ pending_requests: many }))
+    show(<EmployeeHomePage />)
+    const region = within(await screen.findByRole('region', { name: 'Your requests' }))
+    expect(region.getAllByRole('listitem')).toHaveLength(5)
+    expect(region.getByText('Asset: Item 7')).toBeInTheDocument()
+    expect(region.queryByText('Asset: Item 1')).not.toBeInTheDocument()
+  })
+
   it('says so when there are no upcoming meetings', async () => {
     get.mockResolvedValue({ welcome: 'Welcome!', progress: { done: 0, total: 0, percent: 0 }, checklist: [], upcoming_meetings: [] })
     show(<EmployeeHomePage />)

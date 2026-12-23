@@ -1,0 +1,37 @@
+# Fixed wording for the action layer. The model never writes any of this text.
+questions:
+  wfh_request:
+    date: >-
+      Sure. Which date would you like to work from home? For example "next Monday" or "28 December".
+    reason: >-
+      Sure. What is the reason for your request?
+  asset_request:
+    asset_type: >-
+      Sure. Which item do you need? For example "a second monitor" or "a laptop stand".
+    reason: >-
+      Sure. What do you need it for?
+  software_access_request:
+    software_name: >-
+      Sure. Which software do you need access to?
+    reason: >-
+      Sure. What do you need it for?
+preview_intro: "Here are your request details. Please confirm before submission:"
+preview_hint: "Use the Confirm button on the card to submit it, or Cancel to discard it."
+confirm_reminder: >-
+  I haven't submitted anything. Please use the Confirm button on the request card to submit it, or Cancel to discard
+  it. If the card is no longer visible, just ask me again.
+cancelled: "No problem, I haven't submitted anything."
+submitted: >-
+  Your {what} request has been submitted (reference #{id}) and sent to {team} for review. It is not approved yet.
+already_submitted: "That request was already submitted (reference #{id}). I haven't created a second one."
+titles:
+  wfh_request: Work from home request
+  asset_request: Asset request
+  software_access_request: Software access request
+what:
+  wfh_request: work from home
+  asset_request: asset
+  software_access_request: software access
+teams:
+  HR: HR
+  IT: the IT team
