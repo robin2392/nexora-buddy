@@ -1,7 +1,73 @@
 @import "tailwindcss";
 
+/* "Calm Modern Workspace": one small palette, used through these names everywhere (bg-canvas, text-muted, border-line…). */
+@theme {
+  --color-canvas: #f7f8fc;        /* page background */
+  --color-surface: #ffffff;       /* cards, header, inputs */
+  --color-brand: #5145cd;         /* primary accent */
+  --color-brand-hover: #4338b8;
+  --color-brand-soft: #e9e7ff;    /* soft accent background */
+  --color-ink: #172033;           /* main text */
+  --color-muted: #64748b;         /* secondary text */
+  --color-line: #e6eaf0;          /* borders */
+  --color-ok: #166534;
+  --color-ok-soft: #e8f5ef;
+  --color-danger: #dc2626;
+  --color-danger-soft: #fef2f2;
+
+  --radius-card: 0.875rem;        /* 14px */
+  --radius-control: 0.625rem;     /* 10px: buttons and inputs */
+  --shadow-soft: 0 1px 2px rgb(23 32 51 / 0.04), 0 2px 8px rgb(23 32 51 / 0.04);
+}
+
 html,
 body,
 #root {
   height: 100%;
+}
+
+/* Tailwind 4 resets buttons to the default arrow cursor; show the hand on everything clickable. */
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]),
+summary {
+  cursor: pointer;
+}
+
+/* The few shared building blocks. Everything else is plain utility classes. */
+@layer components {
+  .card {
+    @apply rounded-card border border-line bg-surface shadow-soft;
+  }
+
+  .input {
+    @apply w-full rounded-control border border-line bg-surface px-3 py-2 text-sm text-ink transition placeholder:text-muted/70 focus:border-brand focus:ring-4 focus:ring-brand/15 focus:outline-none;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-control bg-brand px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-hover focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-line disabled:text-muted;
+  }
+
+  .badge {
+    @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium;
+  }
+
+  .page {
+    @apply h-full overflow-y-auto;
+  }
+
+  .page-inner {
+    @apply mx-auto w-full max-w-3xl space-y-6 px-4 py-8 sm:px-6;
+  }
+
+  .progress-track {
+    @apply h-2 overflow-hidden rounded-full bg-brand-soft;
+  }
+
+  .progress-bar {
+    @apply h-full rounded-full bg-brand transition-[width];
+  }
+
+  .alert-error {
+    @apply rounded-control border border-danger/20 bg-danger-soft px-3.5 py-2.5 text-sm text-danger;
+  }
 }

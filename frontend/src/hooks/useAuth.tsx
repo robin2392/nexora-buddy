@@ -5,7 +5,7 @@ import type { User } from '../types'
 interface AuthState {
   user: User | null
   loading: boolean
-  login: (email: string, password: string) => Promise<void>
+  login: (email: string, password: string) => Promise<User>
   logout: () => Promise<void>
   /** Called when any API call reports 401, so the UI returns to the login page. */
   sessionExpired: () => void
@@ -30,7 +30,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const login = useCallback(async (email: string, password: string) => {
-    setUser(await authApi.login(email, password))
+    const signedIn = await authApi.login(email, password)
+    setUser(signedIn)
+    return signedIn
   }, [])
 
   const logout = useCallback(async () => {

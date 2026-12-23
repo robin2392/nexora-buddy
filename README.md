@@ -133,8 +133,14 @@ tokens are never logged. Level: `LOG_LEVEL` (default INFO).
 
 ### Frontend
 
-`frontend/` is a login page and a chat page: conversation sidebar (a drawer on mobile), citations under each answer,
-loading, error-with-retry and model-offline states. Model output is rendered as plain text, never HTML.
+`frontend/` is a login page, one landing page per role and a shared chat page: conversation sidebar (a drawer on
+mobile), citations under each answer, loading, error-with-retry and model-offline states. Model output is rendered as
+plain text, never HTML.
+
+After sign-in the role returned by the server decides the landing page: EMPLOYEE `/employee/home` (onboarding progress,
+checklist, meetings), HR `/hr` (onboarding progress table), IT `/it` (static welcome). `/chat` (Buddy) is open to every
+role and linked from the header and each landing page. Opening another role's page redirects to your own. These route
+guards are only navigation; the APIs still return 403 to the wrong role and document access is unchanged.
 
 ```powershell
 cd frontend

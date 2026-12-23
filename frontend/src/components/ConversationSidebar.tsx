@@ -1,3 +1,4 @@
+import { FiTrash2 } from 'react-icons/fi'
 import type { ConversationSummary } from '../types'
 
 interface Props {
@@ -13,19 +14,19 @@ export default function ConversationSidebar({ conversations, activeId, onNew, on
     <nav aria-label="Conversations" className="flex h-full flex-col gap-2 p-3">
       <button
         onClick={onNew}
-        className="rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+        className="btn-primary w-full"
       >
         New conversation
       </button>
-      <ul className="mt-1 flex-1 space-y-1 overflow-y-auto">
-        {conversations.length === 0 && <li className="px-2 py-1 text-xs text-slate-400">No conversations yet.</li>}
+      <ul className="mt-2 flex-1 space-y-0.5 overflow-y-auto">
+        {conversations.length === 0 && <li className="px-2 py-1 text-xs text-muted">No conversations yet.</li>}
         {conversations.map((c) => (
           <li key={c.id} className="group flex items-center gap-1">
             <button
               onClick={() => onOpen(c.id)}
               aria-current={c.id === activeId ? 'true' : undefined}
-              className={`flex-1 truncate rounded-md px-2 py-1.5 text-left text-sm ${
-                c.id === activeId ? 'bg-indigo-50 font-medium text-indigo-700' : 'text-slate-700 hover:bg-slate-100'
+              className={`flex-1 truncate rounded-control px-2.5 py-2 text-left text-sm transition-colors ${
+                c.id === activeId ? 'bg-brand-soft font-medium text-brand' : 'text-ink hover:bg-canvas'
               }`}
               title={c.title}
             >
@@ -34,9 +35,10 @@ export default function ConversationSidebar({ conversations, activeId, onNew, on
             <button
               onClick={() => onDelete(c.id)}
               aria-label={`Delete conversation ${c.title}`}
-              className="rounded px-1.5 py-1 text-xs text-slate-400 hover:bg-red-50 hover:text-red-600"
+              title="Delete conversation"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control text-muted transition-colors hover:bg-danger-soft hover:text-danger focus-visible:ring-2 focus-visible:ring-danger/30 focus-visible:outline-none"
             >
-              ✕
+              <FiTrash2 className="h-4 w-4" aria-hidden="true" />
             </button>
           </li>
         ))}

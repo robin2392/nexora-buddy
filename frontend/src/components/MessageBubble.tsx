@@ -6,12 +6,12 @@ export default function MessageBubble({ message }: { message: UiMessage }) {
   return (
     <div className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
       <div
-        className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm shadow-sm sm:max-w-[75%] ${
+        className={`max-w-[88%] rounded-2xl px-4 py-3 text-[15px] leading-relaxed sm:max-w-[78%] ${
           isUser
             ? message.failed
-              ? 'bg-red-50 text-red-900 ring-1 ring-red-300'
-              : 'bg-indigo-600 text-white'
-            : 'bg-white text-slate-800 ring-1 ring-slate-200'
+              ? 'border border-danger/30 bg-danger-soft text-danger'
+              : 'rounded-br-md bg-brand text-white'
+            : 'rounded-bl-md border border-line bg-surface text-ink shadow-soft'
         }`}
         data-testid={isUser ? 'user-message' : 'assistant-message'}
       >

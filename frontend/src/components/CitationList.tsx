@@ -19,18 +19,18 @@ function groupSources(citations: Citation[]): { key: string; label: string; vers
 export default function CitationList({ citations }: { citations: Citation[] }) {
   if (citations.length === 0) return null
   return (
-    <div className="mt-3 border-t border-slate-200 pt-2" aria-label="Sources">
-      <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Sources</p>
-      <ul className="mt-1 space-y-1">
+    <div className="mt-3 border-t border-line pt-3" aria-label="Sources">
+      <p className="text-xs font-medium uppercase tracking-wide text-muted">Sources</p>
+      <ul className="mt-2 space-y-1.5">
         {groupSources(citations).map((g) => (
           <li key={g.key}>
-            <details className="group rounded-md bg-slate-50 px-2 py-1 text-sm">
-              <summary className="cursor-pointer list-none text-slate-700">
+            <details className="group rounded-control border border-line bg-canvas px-3 py-1.5 text-sm transition-colors open:bg-surface">
+              <summary className="cursor-pointer list-none text-ink marker:content-none">
                 {g.label}
-                <span className="ml-1 text-xs text-slate-400">v{g.version}</span>
+                <span className="ml-1.5 text-xs text-muted">v{g.version}</span>
               </summary>
               {g.snippets.map((s) => (
-                <p key={s} className="mt-1 whitespace-pre-wrap text-xs text-slate-500">
+                <p key={s} className="mt-1.5 whitespace-pre-wrap border-l-2 border-brand-soft pl-2.5 text-xs leading-relaxed text-muted">
                   {s}
                 </p>
               ))}

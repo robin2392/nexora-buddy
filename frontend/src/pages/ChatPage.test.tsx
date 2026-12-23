@@ -16,9 +16,10 @@ vi.mock('../services/chat', () => ({
   },
 }))
 const sessionExpired = vi.fn()
+let currentRole = 'EMPLOYEE'
 vi.mock('../hooks/useAuth', () => ({
   useAuth: () => ({
-    user: { id: 1, full_name: 'Priya Nair', role: 'EMPLOYEE', email: 'p@x', department: 'Eng', job_title: 'SE', manager_name: null, join_date: '2026-01-01' },
+    user: { id: 1, full_name: 'Priya Nair', role: currentRole, email: 'p@x', department: 'Eng', job_title: 'SE', manager_name: null, join_date: '2026-01-01' },
     sessionExpired,
   }),
 }))
@@ -45,6 +46,7 @@ async function ask(text: string) {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  currentRole = 'EMPLOYEE'
   api.listConversations.mockResolvedValue([])
   api.status.mockResolvedValue({ assistant_available: true })
 })
@@ -54,6 +56,28 @@ describe('ChatPage', () => {
     render(<ChatPage />)
     expect(await screen.findByText(/Hi Priya, how can I help/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /annual leave/ })).toBeInTheDocument()
+  })
+
+  it.each([
+    ['EMPLOYEE', ['How many days of annual leave do I get?', 'How do I request software access?', 'What should I do on my first day?'], 'What are the salary bands?'],
+    ['HR', ['What are the salary bands?', 'What is the disciplinary procedure?', 'What is the notice period?', 'What is a performance improvement plan?'], 'What should I do on my first day?'],
+    ['IT', ['How do I verify identity before an MFA reset?', 'How fast must we respond to a P1 incident?', 'What is the break-glass account procedure?', 'How are returned laptops wiped?'], 'What are the salary bands?'],
+    ['SOMETHING_ELSE', ['How many days of annual leave do I get?'], 'What are the salary bands?'], // unknown role: employee list
+  ])('offers the %s starter questions, and not another role\'s', async (role, shown, hidden) => {
+    currentRole = role
+    render(<ChatPage />)
+    await screen.findByText(/how can I help/)
+    for (const q of shown) expect(screen.getByRole('button', { name: q })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: hidden })).not.toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /\?$/ })).toHaveLength(4) // four chips per role
+  })
+
+  it('sends a starter question when it is clicked', async () => {
+    currentRole = 'HR'
+    api.sendMessage.mockResolvedValue(reply('Bands are confidential.'))
+    render(<ChatPage />)
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'What is the notice period?' }))
+    expect(api.sendMessage).toHaveBeenCalledWith('What is the notice period?', null)
   })
 
   it('shows the question, a loading state, then the answer with citations', async () => {
@@ -192,7 +216,10 @@ describe('ChatPage', () => {
     api.listConversations.mockResolvedValue([{ id: 'd'.repeat(32), title: 'Leave question', updated_at: '2026-01-01T00:00:00Z' }])
     api.deleteConversation.mockResolvedValue(undefined)
     render(<ChatPage />)
-    await userEvent.setup().click((await screen.findAllByRole('button', { name: /Delete conversation Leave question/ }))[0])
+    const button = (await screen.findAllByRole('button', { name: /Delete conversation Leave question/ }))[0]
+    expect(button.querySelector('svg')).not.toBeNull() // a bin icon, not a text character
+    expect(button).toHaveTextContent('')
+    await userEvent.setup().click(button)
     expect(api.deleteConversation).toHaveBeenCalledWith('d'.repeat(32))
   })
 })

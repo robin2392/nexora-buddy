@@ -1,5 +1,10 @@
 export type Role = 'EMPLOYEE' | 'HR' | 'IT'
 
+const ROLE_HOME: Record<string, string> = { EMPLOYEE: '/employee/home', HR: '/hr', IT: '/it' }
+
+/** Landing page for a role. Anything unrecognised falls back to the shared assistant, which every role may open. */
+export const homePath = (role?: string): string => ROLE_HOME[role ?? ''] ?? '/chat'
+
 export interface User {
   id: number
   email: string
